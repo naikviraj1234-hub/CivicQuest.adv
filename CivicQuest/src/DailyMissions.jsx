@@ -1,0 +1,10 @@
+import { useEffect, useState } from "react";
+import { api } from "./api";
+import { translate } from "./language";
+export default function DailyMissions({ onBack }) {
+  const t=(text)=>translate(text,localStorage.getItem("civicquest_language"));
+  const [missions,setMissions]=useState([]);const [history,setHistory]=useState([]);const [message,setMessage]=useState("");const [error,setError]=useState("");
+  const load=()=>Promise.all([api.getMissions(),api.getMissionHistory()]).then(([daily,historyData])=>{setMissions(daily.missions);setHistory(historyData.history);}).catch(e=>setError(e.message));
+  useEffect(()=>{load();},[]);
+  return <main className="info-page missions-page"><button onClick={onBack}>{t("← Dashboard")}</button><span className="mission-kicker">{t("DAILY DROP")}</span><h1>{t("Daily Missions")}</h1><p>{t("Progress is recorded from actual map visits, verified reports, completions, and nearby validations. Claim each eligible reward once per day.")}</p>{error&&<p className="auth-error">{error}</p>}<div className="mission-grid">{missions.map((m,i)=><article className="mission-card" key={m.key}><span>0{i+1}</span><h2>{t(m.title)}</h2><p>{t(m.detail)}</p><strong>+{m.xp} XP</strong><div className="mission-progress-bar"><i style={{width:m.completed?"100%":"0%"}}/></div><small>{t(m.claimed?"Reward claimed today":m.completed?"Completed · ready to claim":"Not completed yet")}</small><button disabled={!m.completed||m.claimed} onClick={async()=>{try{await api.claimMission(m.key);setMessage(`+${m.xp} XP added to your ledger.`);load();}catch(e){setError(e.message)}}}>{t(m.claimed?"Claimed today":m.completed?"Claim XP":"Complete the mission")}</button></article>)}</div>{message&&<p>{t(message)}</p>}<section><h2>{t("Mission history")}</h2>{history.length?history.map((item,i)=><article className="info-card" key={`${item.mission_key}-${item.completed_on}-${i}`}><strong>{t(item.mission_key.replaceAll("_"," "))}</strong><span>{item.completed_on} · {t(item.reward_claimed_on?"Reward claimed":"Completed; reward not claimed")}</span></article>):<p>{t("No mission history yet.")}</p>}</section></main>;
+}
